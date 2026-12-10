@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <title>QuickTrack</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background: #101010;
+            color: #fff;
+            font-family: system-ui, sans-serif;
+            max-width: 480px;
+            margin: auto;
+            padding: 24px;
+            color-scheme: dark;
+        }
+        h1 { color: #4ade80; }
+        label {
+            display: block;
+            margin: 20px 0 8px;
+        }
+        textarea, select, button {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #333;
+            border-radius: 12px;
+            background: #242424;
+            color: white;
+            font-size: 16px;
+        }
+        textarea { min-height: 120px; }
+        button {
+            background: #22c55e;
+            color: #052e16;
+            font-weight: bold;
+            margin-top: 24px;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.5; }
+        audio {
+            width: 100%;
+            margin-top: 16px;
+        }
+        #status { color: #4ade80; }
+        #lyrics {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>QuickTrack</h1>
+    <p>Turn a moment into a song.</p>
+
+    <label for="subject">Song inspiration</label>
+    <textarea id="subject"
+        placeholder="Tell me something funny..."></textarea>
+
+    <label for="genre">Genre</label>
+    <select id="genre">
+        <option>Country</option>
+        <option>Gospel choir</option>
+        <option>Hip-hop</option>
+        <option>Reggae</option>
+        <option>Blues</option>
+        <option>Death metal</option>
+        <option>Jazz</option>
+        <option>Opera</option>
+    </select>
+
+    <label for="mood">Mood</label>
+    <select id="mood">
+        <option>Funny</option>
+        <option>Ridiculously dramatic</option>
+        <option>Playful roast</option>
+        <option>Wholesome</option>
+        <option>Absurd</option>
+        <option>Triumphant</option>
+    </select>
+
+    <button id="generate">Generate song</button>
+
+    <p id="status"></p>
+    <h2 id="title"></h2>
+    <audio id="player" controls hidden></audio>
+
+    <details>
+        <summary>Lyrics</summary>
+        <p id="lyrics"></p>
+    </details>
+
+    <script>
+        const $ = id => document.getElementById(id);
+
+        $("generate").onclick = async () => {
+            const subject = $("subject").value.trim();
+            if (!subject) return;
+
+            const button = $("generate");
+            const player = $("player");
+
+            button.disabled = true;
+            player.pause();
+            $("status").textContent = "Writing your song...";
+
+            const start = performance.now();
+
+            try {
+                const response = await fetch("/api/generate", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        subject,
+                        genre: $("genre").value,
+                        mood: $("mood").value
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Generation failed");
+                }
+
+                const song = await response.json();
+                const elapsed =
+                    (performance.now() - start) / 1000;
+
+                $("title").textContent = song.title;
+                $("lyrics").textContent = song.lyrics;
+                $("status").textContent =
+                    `Ready in ${elapsed.toFixed(2)} seconds`;
+
+                player.src = song.audio_url;
+                player.hidden = false;
+
+                try {
+                    await player.play();
+                } catch {
+                    $("status").textContent +=
+                        " — tap play to listen.";
+                }
+
+            } catch (error) {
+                $("status").textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
