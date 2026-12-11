@@ -1,4 +1,5 @@
 import time
+import os
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -15,8 +16,11 @@ from songwriter import Songwriter
 app = FastAPI(title="QuickTrack")
 
 ROOT = Path(__file__).resolve().parent
-SONGS = ROOT / "songs"
-SONGS.mkdir(exist_ok=True)
+SONGS = Path(os.getenv(
+    "SONGS_DIR",
+    str(ROOT / "songs"),
+))
+SONGS.mkdir(parents=True, exist_ok=True)
 
 app.mount("/songs", StaticFiles(directory=SONGS))
 generation_lock = Lock()

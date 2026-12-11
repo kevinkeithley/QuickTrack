@@ -1,4 +1,5 @@
 import time
+import os
 
 import httpx
 from pydantic import BaseModel, Field
@@ -15,8 +16,14 @@ class Song(BaseModel):
 
 class Songwriter:
     def __init__(self):
-        self.model = "qwen3:4b-instruct"
-        self.base_url = "http://127.0.0.1:11434"
+        self.model = os.getenv(
+            "OLLAMA_MODEL",
+            "qwen3:4b-instruct",
+        )
+        self.base_url = os.getenv(
+            "OLLAMA_URL",
+            "http://127.0.0.1:11434",
+        ).rstrip("/")
 
     def write(
         self,
